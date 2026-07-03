@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة قدرات التفاعلية الذكية 🎓</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Cairo Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- React and ReactDOM CDN -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel for JSX Compilation in-browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.3);
+            border-radius: 9999px;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50/50 dark:bg-gray-950 text-gray-800 dark:text-gray-100 min-h-screen pb-12">
+
+    <div id="root"></div>
+
+    <!-- React Application Logic -->
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // Default Tasks
+        const defaultTasks = [
+            { id: 'v1', text: 'مراجعة التناظر اللفظي (العلاقات الجزئية والمكانية)', completed: false, type: 'verbal' },
+            { id: 'v2', text: 'حل 50 سؤالاً في إكمال الجمل الطويلة والقصيرة', completed: false, type: 'verbal' },
+            { id: 'v3', text: 'فهم استراتيجية الخطأ السياقي واستبعاد الإجابات المضللة', completed: false, type: 'verbal' },
+            { id: 'v4', text: 'تدريب مكثف على استيعاب المقروء وتحليل النصوص الفلسفية والأدبية', completed: false, type: 'verbal' },
+            { id: 'q1', text: 'مراجعة قوانين النسب المئوية وتطبيقات الربح والخسارة والزيادة', completed: false, type: 'quantitative' },
+            { id: 'q2', text: 'حل مسائل الهندسة (حساب المساحات والمحيط للدوائر والأشكال المركبة)', completed: false, type: 'quantitative' },
+            { id: 'q3', text: 'دراسة المتتابعات العددية والأنماط الرياضية الشهيرة', completed: false, type: 'quantitative' },
+            { id: 'q4', text: 'حل 30 مسألة في التناسب الطردي والعكسي وتوزيع المهام الزمني', completed: false, type: 'quantitative' }
+        ];
+
+        // Sample Qudrat Questions
+        const quizQuestions = [
+            {
+                id: 'ques-1',
+                text: 'جناح : طائر (تناظر لفظي)',
+                options: ['مئذنة : مسجد', 'شراع : سفينة', 'غرفة : فندق', 'مفتاح : قفل'],
+                correctIndex: 1,
+                explanation: 'العلاقة هي (جزء من كل): الجناح جزء من الطائر، وكذلك الشراع جزء من السفينة ويعمل على تحريكها كالجناح للطائر.',
+                type: 'verbal'
+            },
+            {
+                id: 'ques-2',
+                text: 'إن الاستغفار وسيلة لـ ...... الذنوب، وفتح أبواب ...... (إكمال الجمل)',
+                options: ['محو - الرزق', 'زيادة - المشاكل', 'نسيان - اليأس', 'تسهيل - العقاب'],
+                correctIndex: 0,
+                explanation: 'الاستغفار يمحو الذنوب ويفتح أبواب الرزق والبركة طبقاً للسياق اللغوي والديني الصحيح.',
+                type: 'verbal'
+            },
+            {
+                id: 'ques-3',
+                text: 'صديقك الحقيقي هو من يقوم بنصحك عندما تخطئ، ويقوم بتهنئتك عندما تفشل. (الخطأ السياقي)',
+                options: ['الحقيقي', 'نصحك', 'بتهنئتك', 'تفشل'],
+                correctIndex: 3,
+                explanation: 'الكلمة الشاذة سياقياً هي (تفشل)، والصواب هو (تنجح) أو (تتميز)، لأن التهنئة تكون على النجاح وليس الفشل.',
+                type: 'verbal'
+            },
+            {
+                id: 'ques-4',
+                text: 'أثبتت الدراسات العلمية أن النوم المبكر يحافظ على كفاءة الجهاز المناعي للإنسان ويجدد الخلايا العصبية. ما هي الفكرة الرئيسة للنص؟',
+                options: ['أهمية ممارسة الرياضة الصباحية', 'فائدة النوم المبكر للجهاز المناعي والخلايا', 'مكونات الغذاء الصحي المتكامل', 'علاقة النوم بالإرهاق البصري'],
+                correctIndex: 1,
+                explanation: 'النص يتحدث بشكل مباشر ودقيق عن علاقة النوم المبكر بالمناعة وتجديد خلايا المخ العصبية.',
+                type: 'verbal'
+            },
+            {
+                id: 'ques-5',
+                text: 'إذا كان عمر محمد 3 أضعاف عمر أحمد، وعمر أحمد 5 سنوات، فكم عمر محمد؟',
+                options: ['10 سنوات', '12 سنة', '15 سنة', '18 سنة'],
+                correctIndex: 2,
+                explanation: 'عمر محمد = 3 × عمر أحمد = 3 × 5 = 15 سنة.',
+                type: 'quantitative'
+            },
+            {
+                id: 'ques-6',
+                text: 'أوجد قيمة س إذا كان: 2س + 5 = 17',
+                options: ['3', '4', '6', '8'],
+                correctIndex: 2,
+                explanation: 'نقوم بطرح 5 من الطرفين: 2س = 12، ثم بالقسمة على 2: س = 6.',
+                type: 'quantitative'
+            },
+            {
+                id: 'ques-7',
+                text: 'مستطيل محيطه 20 سم وطوله 6 سم، فما هو عرضه؟',
+                options: ['4 سم', '5 سم', '6 سم', '8 سم'],
+                correctIndex: 0,
+                explanation: 'المحيط = 2 × (الطول + العرض) => 20 = 2 × (6 + العرض) => 10 = 6 + العرض => العرض = 4 سم.',
+                type: 'quantitative'
+            },
+            {
+                id: 'ques-8',
+                text: 'إذا كان متوسط درجات 5 طلاب هو 80، فما هو مجموع درجاتهم بالكامل؟',
+                options: ['350', '380', '400', '420'],
+                correctIndex: 2,
+                explanation: 'المجموع = المتوسط الحسابي × عدد القيم = 80 × 5 = 400 درجة.',
+                type: 'quantitative'
+            }
+        ];
+
+        // Core App Component
+        function App() {
+            // Dark Mode state
+            const [isDarkMode, setIsDarkMode] = useState(() => {
+                const saved = localStorage.getItem('qudrat_dark_mode');
+                return saved ? JSON.parse(saved) : false;
+            });
+
+            // Student Name state
+            const [studentName, setStudentName] = useState(() => {
+                return localStorage.getItem('qudrat_student_name') || 'مازن محمد محروس';
+            });
+
+            // Theme Accent color
+            const [accentColor, setAccentColor] = useState(() => {
+                return localStorage.getItem('qudrat_accent_color') || 'emerald';
+            });
+
+            // Navigation Tab
+            const [activeTab, setActiveTab] = useState('verbal');
+
+            // Tasks List
+            const [tasks, setTasks] = useState(() => {
+                const saved = localStorage.getItem('qudrat_tasks');
+                return saved ? JSON.parse(saved) : defaultTasks;
+            });
+
+            // Earned Certificates list
+            const [certificates, setCertificates] = useState(() => {
+                const saved = localStorage.getItem('qudrat_certs');
+                return saved ? JSON.parse(saved) : [];
+            });
+
+            // Recorded Mistakes list
+            const [mistakes, setMistakes] = useState(() => {
+                const saved = localStorage.getItem('qudrat_mistakes');
+                return saved ? JSON.parse(saved) : [];
+            });
+
+            // Apply Dark Mode Class
+            useEffect(() => {
+                if (isDarkMode) {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+                localStorage.setItem('qudrat_dark_mode', JSON.stringify(isDarkMode));
+            }, [isDarkMode]);
+
+            // Sync States to Local Storage
+            useEffect(() => {
+                localStorage.setItem('qudrat_student_name', studentName);
+            }, [studentName]);
+
+            useEffect(() => {
+                localStorage.setItem('qudrat_accent_color', accentColor);
+            }, [accentColor]);
+
+            useEffect(() => {
+                localStorage.setItem('qudrat_tasks', JSON.stringify(tasks));
+            }, [tasks]);
+
+            useEffect(() => {
+                localStorage.setItem('qudrat_certs', JSON.stringify(certificates));
+            }, [certificates]);
+
+            useEffect(() => {
+                localStorage.setItem('qudrat_mistakes', JSON.stringify(mistakes));
+            }, [mistakes]);
+
+            // Add Custom Certificate manually (when requested by user on 100% completion of tasks)
+            const handleIssueCertificate = (type, customName) => {
+                const arDate = new Date().toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' });
+                const newCert = {
+                    id: `cert-${type}-${Date.now()}`,
+                    title: type === 'verbal' ? 'شهادة التميز اللفظي' : 'شهادة التميز الكمي',
+                    type: type,
+                    studentName: customName,
+                    dateEarned: arDate
+                };
+                setCertificates((prev) => [...prev, newCert]);
+            };
+
+            // Award Quiz Certificate
+            const handleAwardQuizCertificate = (score, customName) => {
+                const arDate = new Date().toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' });
+                const newCert = {
+                    id: `cert-quiz-${Date.now()}`,
+                    title: 'شهادة التميز الذكية في اختبار قدرات التفاعلي',
+                    type: 'quiz',
+                    studentName: customName,
+                    dateEarned: arDate,
+                    score: score
+                };
+                setCertificates((prev) => [...prev, newCert]);
+            };
+
+            // Record Mistake
+            const handleAddMistake = (question, userAnswerIndex) => {
+                setMistakes((prev) => {
+                    const exists = prev.some(m => m.question.text.trim() === question.text.trim());
+                    if (exists) return prev;
+                    return [
+                        {
+                            id: `mistake-${Date.now()}`,
+                            question,
+                            userAnswerIndex,
+                            timestamp: new Date().toISOString()
+                        },
+                        ...prev
+                    ];
+                });
+            };
+
+            // Clear Single Mistake
+            const handleClearMistake = (id) => {
+                setMistakes((prev) => prev.filter(m => m.id !== id));
+            };
+
+            // Clear All Mistakes
+            const handleClearAllMistakes = () => {
+                setMistakes([]);
+            };
+
+            // Task Actions
+            const handleToggleTask = (id) => {
+                setTasks((prev) => prev.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+            };
+
+            const handleAddTask = (text, type) => {
+                const newTask = {
+                    id: `task-${Date.now()}`,
+                    text,
+                    completed: false,
+                    type
+                };
+                setTasks((prev) => [...prev, newTask]);
+            };
+
+            const handleDeleteTask = (id) => {
+                setTasks((prev) => prev.filter(t => t.id !== id));
+            };
+
+            // Theme Helpers
+            const getAccentColorClass = () => {
+                switch (accentColor) {
+                    case 'emerald': return 'emerald-500';
+                    case 'amber': return 'amber-500';
+                    case 'indigo': return 'indigo-500';
+                    case 'rose': return 'rose-500';
+                    case 'violet': return 'violet-500';
+                    default: return 'emerald-500';
+                }
+            };
+
+            const getTabActiveClass = (tabId) => {
+                if (activeTab !== tabId) return 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100/40 dark:hover:bg-gray-800/20';
+                switch (accentColor) {
+                    case 'emerald': return 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 border-emerald-500';
+                    case 'amber': return 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 border-amber-500';
+                    case 'indigo': return 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400 border-indigo-500';
+                    case 'rose': return 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 border-rose-500';
+                    case 'violet': return 'bg-violet-50 text-violet-600 dark:bg-violet-950/40 dark:text-violet-400 border-violet-500';
+                    default: return 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 border-emerald-500';
+                }
+            };
+
+            // Overall Progress calculations
+            const verbalTasks = tasks.filter(t => t.type === 'verbal');
+            const quantTasks = tasks.filter(t => t.type === 'quantitative');
+            const verbalProgress = verbalTasks.length > 0 ? Math.round((verbalTasks.filter(t => t.completed).length / verbalTasks.length) * 100) : 0;
+            const quantProgress = quantTasks.length > 0 ? Math.round((quantTasks.filter(t => t.completed).length / quantTasks.length) * 100) : 0;
+            const streakCount = Math.round((verbalProgress + quantProgress) / 10) || 1;
+
+            return (
+                <div className="max-w-6xl mx-auto px-4 pt-6 space-y-6">
+                    {/* Header Bar */}
+                    <header className="no-print bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800/80 rounded-2xl p-5 md:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className={`p-3 bg-${getAccentColorClass()}/10 text-${getAccentColorClass()} rounded-2xl`}>
+                                <i data-lucide="graduation-cap" class="w-8 h-8"></i>
+                            </div>
+                            <div>
+                                <h1 className="text-xl md:text-2xl font-black text-gray-900 dark:text-white flex items-center gap-2">
+                                    <span>مِعْيارْ لقدرات التميّز</span>
+                                    <span className="text-xs bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded-lg">إصدار ذكي</span>
+                                </h1>
+                                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                                    منصة المراجعة الشاملة ومحاكاة اختبارات قياس اللفظي والكمي بنظام التحفيز والجوائز الذكية
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Top Utility Controls */}
+                        <div className="flex items-center flex-wrap gap-3">
+                            {/* Streak */}
+                            <div className="flex items-center gap-1 px-3 py-1.5 bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/30 rounded-xl text-xs font-bold">
+                                <i data-lucide="flame" class="w-4 h-4 text-amber-500 animate-pulse"></i>
+                                <span>أيام المذاكرة المتتالية: {streakCount}</span>
+                            </div>
+
+                            {/* Student Profile Trigger */}
+                            <div className="flex items-center gap-1 px-3 py-1.5 bg-gray-50 dark:bg-gray-800/40 text-gray-700 dark:text-gray-300 border border-gray-200/50 dark:border-gray-700/50 rounded-xl text-xs font-bold font-mono">
+                                <i data-lucide="user" class="w-3.5 h-3.5 text-gray-400"></i>
+                                <span>الطالب: {studentName}</span>
+                            </div>
+
+                            {/* Dark/Light Mode Switcher */}
+                            <button
+                                onClick={() => setIsDarkMode(!isDarkMode)}
+                                className="p-2.5 bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white rounded-xl border border-gray-200/40 dark:border-gray-700/40 cursor-pointer"
+                                title="تغيير المظهر"
+                            >
+                                <i data-lucide={isDarkMode ? 'sun' : 'moon'} class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </header>
+
+                    {/* Progress Circle & Metrics Grid */}
+                    <div className="no-print grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {/* Verbal section summary card */}
+                        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800/80 rounded-2xl p-5 shadow-sm flex items-center justify-between">
+                            <div className="space-y-1">
+                                <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold block">مستوى الإنجاز في اللفظي</span>
+                                <h3 className="text-lg font-bold text-gray-800 dark:text-white">القسم اللفظي وتحليل النصوص</h3>
+                                <p className="text-xs text-gray-400 dark:text-gray-500">تم إنهاء {verbalTasks.filter(t => t.completed).length} من {verbalTasks.length} مهام معتمدة</p>
+                            </div>
+                            <div className="relative flex items-center justify-center w-16 h-16 rounded-full border border-emerald-100/40 dark:border-emerald-900/30 bg-emerald-50/20">
+                                <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 font-mono">{verbalProgress}%</span>
+                            </div>
+                        </div>
+
+                        {/* Quantitative summary card */}
+                        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800/80 rounded-2xl p-5 shadow-sm flex items-center justify-between">
+                            <div className="space-y-1">
+                                <span className="text-xs text-amber-600 dark:text-amber-400 font-bold block">مستوى الإنجاز في الكمي</span>
+                                <h3 className="text-lg font-bold text-gray-800 dark:text-white">القسم الكمي والرياضي</h3>
+                                <p className="text-xs text-gray-400 dark:text-gray-500">تم إنهاء {quantTasks.filter(t => t.completed).length} من {quantTasks.length} مهام معتمدة</p>
+                            </div>
+                            <div className="relative flex items-center justify-center w-16 h-16 rounded-full border border-amber-100/40 dark:border-amber-900/30 bg-amber-50/20">
+                                <span className="text-sm font-black text-amber-600 dark:text-amber-400 font-mono">{quantProgress}%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Navigation Tabs Bar */}
+                    <div className="no-print w-full bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800/80 rounded-2xl p-2 shadow-sm overflow-x-auto select-none">
+                        <div className="flex items-center min-w-[760px] lg:min-w-0 lg:grid lg:grid-cols-6 gap-1.5 text-xs font-black">
+                            <button
+                                onClick={() => setActiveTab('verbal')}
+                                className={`flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl border-b-2 border-transparent transition-all cursor-pointer ${getTabActiveClass('verbal')}`}
+                            >
+                                <i data-lucide="book-open" class="w-4 h-4 text-emerald-500 shrink-0"></i>
+                                <span>مهام اللفظي</span>
+                            </button>
+
+                            <button
+                                onClick={() => setActiveTab('quantitative')}
+                                className={`flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl border-b-2 border-transparent transition-all cursor-pointer ${getTabActiveClass('quantitative')}`}
+                            >
+                                <i data-lucide="calculator" class="w-4 h-4 text-amber-500 shrink-0"></i>
+                                <span>مهام الكمي</span>
+                            </button>
+
+                            <button
+                                onClick={() => setActiveTab('quiz')}
+                                className={`flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl border-b-2 border-transparent transition-all cursor-pointer ${getTabActiveClass('quiz')}`}
+                            >
+                                <i data-lucide="brain" class="w-4 h-4 text-indigo-500 shrink-0"></i>
+                                <span>اختبرني الذكي ⚡</span>
+                            </button>
+
+                            <button
+                                onClick={() => setActiveTab('mistakes')}
+                                className={`flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl border-b-2 border-transparent transition-all cursor-pointer ${getTabActiveClass('mistakes')}`}
+                            >
+                                <i data-lucide="x-circle" class="w-4 h-4 text-rose-500 shrink-0"></i>
+                                <span>أخطائي التعليمية</span>
+                                {mistakes.length > 0 && (
+                                    <span className="bg-rose-500 text-white rounded-full px-1.5 py-0.5 text-[9px] font-mono leading-none shrink-0">
+                                        {mistakes.length}
+                                    </span>
+                                )}
+                            </button>
+
+                            <button
+                                onClick={() => setActiveTab('certificates')}
+                                className={`flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl border-b-2 border-transparent transition-all cursor-pointer ${getTabActiveClass('certificates')}`}
+                            >
+                                <i data-lucide="award" class="w-4 h-4 text-violet-500 shrink-0"></i>
+                                <span>معرض الشهادات ({certificates.length})</span>
+                            </button>
+
+                            <button
+                                onClick={() => setActiveTab('settings')}
+                                className={`flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl border-b-2 border-transparent transition-all cursor-pointer ${getTabActiveClass('settings')}`}
+                            >
+                                <i data-lucide="settings" class="w-4 h-4 text-gray-500 shrink-0"></i>
+                                <span>الإعدادات</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Section Content Routers */}
+                    <div className="no-print">
+                        {/* Tasks Section (Verbal / Quant) */}
+                        {(activeTab === 'verbal' || activeTab === 'quantitative') && (
+                            <TaskSection
+                                type={activeTab}
+                                tasks={tasks}
+                                onToggleTask={handleToggleTask}
+                                onAddTask={handleAddTask}
+                                onDeleteTask={handleDeleteTask}
+                                accentColor={accentColor}
+                                studentName={studentName}
+                                onViewCertificates={() => setActiveTab('certificates')}
+                                onIssueCertificate={handleIssueCertificate}
+                                isCompletedAll={activeTab === 'verbal' ? verbalProgress === 100 : quantProgress === 100}
+                            />
+                        )}
+
+                        {/* Interactive Quiz Section */}
+                        {activeTab === 'quiz' && (
+                            <QuizSection
+                                onAwardCertificate={handleAwardQuizCertificate}
+                                onRecordMistake={handleAddMistake}
+                                studentName={studentName}
+                                accentColor={accentColor}
+                                onNavigateToTab={setActiveTab}
+                            />
+                        )}
+
+                        {/* Mistakes Section */}
+                        {activeTab === 'mistakes' && (
+                            <MistakesSection
+                                mistakes={mistakes}
+                                onClearMistake={handleClearMistake}
+                                onClearAllMistakes={handleClearAllMistakes}
+                                accentColor={accentColor}
+                                onNavigateToTab={setActiveTab}
+                            />
+                        )}
+
+                        {/* Certificates Section */}
+                        {activeTab === 'certificates' && (
+                            <CertificatesSection
+                                certificates={certificates}
+                                onNavigateToTab={setActiveTab}
+                                setCertificates={setCertificates}
+                            />
+                        )}
+
+                        {/* Settings Section */}
+                        {activeTab === 'settings' && (
+                            <SettingsSection
+                                studentName={studentName}
+                                updateStudentName={updateStudentName}
+                                accentColor={accentColor}
+                                setAccentColor={setAccentColor}
+                                onResetAll={() => {
+                                    if(confirm('هل أنت متأكد من تصفير ومسح جميع البيانات والبدء من جديد؟')){
+                                        localStorage.clear();
+                                        window.location.reload();
+                                    }
+                                }}
+                            />
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        // ==========================================
+        // SUB-COMPONENTS IMPLEMENTATIONS
+        // ==========================================
+
+        // 1. Task Section Component
+        function TaskSection({ type, tasks, onToggleTask, onAddTask, onDeleteTask, accentColor, studentName, onViewCertificates, onIssueCertificate, isCompletedAll }) {
+            const [input, setInput] = useState('');
+            const [certName, setCertName] = useState(studentName || '');
+            const [toast, setToast] = useState(null);
+
+            const sectionLabel = type === 'verbal' ? 'القسم اللفظي' : 'القسم الكمي';
+            const filtered = tasks.filter(t => t.type === type);
+
+            const getAccentBg = () => {
+                switch (accentColor) {
+                    case 'emerald': return 'bg-emerald-600 hover:bg-emerald-700';
+                    case 'amber': return 'bg-amber-600 hover:bg-amber-700';
+                    case 'indigo': return 'bg-indigo-600 hover:bg-indigo-700';
+                    case 'rose': return 'bg-rose-600 hover:bg-rose-700';
+                    case 'violet': return 'bg-violet-600 hover:bg-violet-700';
+                    default: return 'bg-emerald-600 hover:bg-emerald-700';
+                }
+            };
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (!input.trim()) return;
+                onAddTask(input, type);
+                setInput('');
+                showToast('🚀 تم إضافة المهمة الدراسية بنجاح!');
+            };
+
+            const showToast = (msg) => {
+                setToast(msg);
+                setTimeout(() => setToast(null), 3000);
+            };
+
+            return (
+                <div className="space-y-6">
+                    {/* Achievement / Earn Certificate Banner */}
+                    {isCompletedAll && (
+                        <div className="bg-gradient-to-r from-amber-50 to-amber-100/60 dark:from-amber-950/20 dark:to-amber-900/10 border border-amber-200/50 dark:border-amber-900/30 rounded-2xl p-6 text-center space-y-4 shadow-md relative overflow-hidden">
+                            <div className="absolute -top-12 -right-12 w-24 h-24 bg-amber-200/20 rounded-full blur-xl animate-pulse" />
+                            <i data-lucide="award" class="w-12 h-12 text-amber-500 mx-auto animate-bounce"></i>
+                            <div className="space-y-1">
+                                <h3 className="text-lg font-black text-amber-900 dark:text-amber-300">تهانينا الحارة يا بطل التفوق! 🎓✨</h3>
+                                <p className="text-xs sm:text-sm text-amber-700/90 dark:text-amber-400 max-w-xl mx-auto leading-relaxed">
+                                    لقد أتممت جميع مهام {sectionLabel} بنجاح باهر بنسبة 100%! اكتب الاسم الذي ترغب بطباعته على الشهادة بالأسفل لإصدارها وحفظها في معرض الشهادات:
+                                </p>
+                            </div>
+
+                            <div className="max-w-md mx-auto flex flex-col sm:flex-row gap-2 mt-2 relative z-10">
+                                <input
+                                    type="text"
+                                    placeholder="اكتب اسم الطالب الكامل للشهادة..."
+                                    value={certName}
+                                    onChange={(e) => setCertName(e.target.value)}
+                                    className="flex-grow px-4 py-2.5 text-xs bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-gray-900 dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40 text-center font-bold"
+                                />
+                                <button
+                                    onClick={() => {
+                                        const nameToUse = certName.trim() || studentName || "مازن محمد محروس";
+                                        onIssueCertificate(type, nameToUse);
+                                        showToast(`🏆 تم إصدار شهادة باسم "${nameToUse}" بنجاح!`);
+                                    }}
+                                    className="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white text-xs font-black rounded-xl transition-all shadow-md shrink-0 cursor-pointer"
+                                >
+                                    إصدار وحفظ الشهادة 🎓
+                                </button>
+                            </div>
+
+                            <button
+                                onClick={onViewCertificates}
+                                className="px-5 py-2 bg-white/80 hover:bg-white dark:bg-gray-900/80 dark:hover:bg-gray-900 border border-amber-200 dark:border-amber-900/30 text-amber-800 dark:text-amber-300 text-xs font-bold rounded-xl transition-all shadow-sm flex items-center gap-1.5 mx-auto hover:scale-105"
+                            >
+                                <span>انتقل لمعرض الشهادات لرؤية إنجازك المكتسب</span>
+                            </button>
+                        </div>
+                    )}
+
+                    {/* Task input form */}
+                    <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800/80 rounded-2xl p-5 shadow-sm space-y-4">
+                        <div className="flex items-center gap-2">
+                            <span className="p-2 bg-emerald-50 dark:bg-emerald-950/20 text-emerald-500 rounded-xl">
+                                <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                            </span>
+                            <h3 className="text-sm font-black text-gray-900 dark:text-white">إضافة مهمة مذاكرة جديدة</h3>
+                        </div>
+                        <form onSubmit={handleSubmit} className="flex gap-2">
+                            <input
+                                type="text"
+                                placeholder="مثال: حل صفحتين في كتاب قدرات المتميز القسم الهندسي..."
+                                value={input}
+                                onChange={(e) => setInput(e.target.value)}
+                                className="flex-grow px-4 py-3 bg-gray-50 dark:bg-gray-950 border border-gray-100 dark:border-gray-800/80 rounded-xl text-xs text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                            />
+                            <button
+                                type="submit"
+                                className={`px-5 py-3 ${getAccentBg()} text-white text-xs font-black rounded-xl transition-all flex items-center gap-1.5 shrink-0 cursor-pointer`}
+                            >
+                                <span>إضافة المهمة</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    {/* Toast Notification */}
+                    {toast && (
+                        <div className="fixed bottom-6 right-6 bg-gray-950/90 text-white px-4 py-3 rounded-xl border border-gray-800 shadow-xl text-xs z-50 flex items-center gap-2">
+                            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
+                            <span>{toast}</span>
+                        </div>
+                    )}
+
+                    {/* Tasks list */}
+                    <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800/80 rounded-2xl p-5 shadow-sm space-y-3">
+                        <h3 className="text-sm font-black text-gray-500">قائمة المهام الحالية لـ {sectionLabel}:</h3>
+                        {filtered.length === 0 ? (
+                            <p className="text-xs text-gray-400 py-6 text-center">لا توجد مهام حالياً. أضف مهمة جديدة للبدء!</p>
+                        ) : (
+                            <div className="space-y-2">
+                                {filtered.map(t => (
+                                    <div key={t.id} className="flex items-center justify-between gap-3 p-3.5 bg-gray-50 dark:bg-gray-800/20 hover:bg-gray-100/40 border border-gray-100/50 dark:border-gray-800/40 rounded-xl transition-all">
+                                        <button
+                                            onClick={() => onToggleTask(t.id)}
+                                            className="flex items-center gap-3 text-right cursor-pointer flex-grow"
+                                        >
+                                            <i data-lucide={t.completed ? 'check-square' : 'square'} class={`w-5 h-5 shrink-0 ${t.completed ? 'text-emerald-500' : 'text-gray-400'}`}></i>
+                                            <span className={`text-xs font-bold leading-relaxed ${t.completed ? 'line-through text-gray-400' : 'text-gray-800 dark:text-gray-200'}`}>{t.text}</span>
+                                        </button>
+                                        <button
+                                            onClick={() => onDeleteTask(t.id)}
+                                            className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg transition-all cursor-pointer"
+                                        >
+                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        // Helper trigger to load Lucide icons inside child components on render!
+        function useLucideTrigger() {
+            useEffect(() => {
+                if (typeof lucide !== 'undefined') {
+                    lucide.createIcons();
+                }
+            });
+        }
+
+        // 2. Quiz Section Component
+        function QuizSection({ onAwardCertificate, onRecordMistake, studentName, accentColor, onNavigateToTab }) {
+            const [selectedAnswers, setSelectedAnswers] = useState({});
+            const [isSubmitted, setIsSubmitted] = useState(false);
+            const [score, setScore] = useState(0);
+            const [showExplanations, setShowExplanations] = useState(false);
+            const [customCertName, setCustomCertName] = useState(studentName || '');
+
+            useLucideTrigger();
+
+            const handleSelectOption = (qId, optionIdx) => {
+                if (isSubmitted) return;
+                setSelectedAnswers(prev => ({ ...prev, [qId]: optionIdx }));
+            };
+
+            const handleSubmitQuiz = () => {
+                let correctCount = 0;
+                quizQuestions.forEach((q) => {
+                    const userSelection = selectedAnswers[q.id];
+                    if (userSelection === q.correctIndex) {
+                        correctCount++;
+                    } else {
+                        // Record incorrect answer in the mistakes panel
+                        if (userSelection !== undefined && onRecordMistake) {
+                            onRecordMistake(q, userSelection);
+                        }
+                    }
+                });
+
+                const finalPercentage = Math.round((correctCount / quizQuestions.length) * 100);
+                setScore(finalPercentage);
+                setIsSubmitted(true);
+            };
+
+            const handleSaveCertificate = () => {
+                const nameToUse = customCertName.trim() || studentName || 'الطالب المتميز';
+                onAwardCertificate(score, nameToUse);
+                alert(`🥇 تم إصدار وحفظ شهادة اختبارك الذكي باسم "${nameToUse}" بنجاح!`);
+                onNavigateToTab('certificates');
+            };
+
+            return (
+                <div className="space-y-6">
+                    {/* Intro Block */}
+                    <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800/80 rounded-2xl p-6 shadow-sm space-y-4">
+                        <div className="flex items-center gap-3">
+                            <div className="p-3 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 rounded-2xl shadow-inner border border-indigo-100/30">
+                                <i data-lucide="brain-circuit" class="w-8 h-8"></i>
+                            </div>
+                            <div>
+                                <h2 className="text-xl font-black text-gray-900 dark:text-white">اختبار قياس الذكي التفاعلي</h2>
+                                <p className="text-xs text-gray-500 mt-1">
+                                    أجب عن الأسئلة الثمانية الشاملة للقسم اللفظي والكمي لقياس مهاراتك الحالية، واحرز 90٪ فأكثر لتكسب شهادة التفوق التفاعلية!
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Result Card */}
+                    {isSubmitted && (
+                        <div className="bg-gradient-to-r from-indigo-50 to-indigo-100/60 dark:from-indigo-950/20 dark:to-indigo-900/10 border border-indigo-200/50 dark:border-indigo-900/30 rounded-2xl p-6 text-center space-y-4 shadow-sm">
+                            <i data-lucide="award" class="w-12 h-12 text-indigo-500 mx-auto animate-bounce"></i>
+                            <div className="space-y-1">
+                                <h3 className="text-lg font-black text-indigo-900 dark:text-indigo-300">لقد أكملت الاختبار بنجاح!</h3>
+                                <p className="text-3xl font-black text-indigo-600 dark:text-indigo-400 font-mono mt-1">{score}%</p>
+                                <p className="text-xs text-gray-500 leading-relaxed">
+                                    حصلت على درجة ممتازة. تم إضافة جميع إجاباتك غير الصحيحة تلقائياً إلى "أخطائي التعليمية" لتتعلم منها لاحقاً!
+                                </p>
+                            </div>
+
+                            {/* Award certificate if score >= 90 */}
+                            {score >= 90 ? (
+                                <div className="max-w-md mx-auto p-4 bg-white dark:bg-gray-950 border border-emerald-200 dark:border-emerald-900/40 rounded-xl space-y-3 shadow-inner">
+                                    <span className="text-xs text-emerald-600 font-bold flex items-center justify-center gap-1">
+                                        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                                        <span>تهانينا! أنت مؤهل للحصول على شهادة التفوق في الاختبار الذكي!</span>
+                                    </span>
+                                    <input
+                                        type="text"
+                                        placeholder="اكتب اسم الطالب للشهادة..."
+                                        value={customCertName}
+                                        onChange={(e) => setCustomCertName(e.target.value)}
+                                        className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 text-xs text-center rounded-lg text-gray-800 dark:text-white"
+                                    />
+                                    <button
+                                        onClick={handleSaveCertificate}
+                                        className="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl transition-all shadow-md"
+                                    >
+                                        إصدار وحفظ الشهادة 🎓
+                                    </button>
+                                </div>
+                            ) : (
+                                <p className="text-[11px] text-amber-600 dark:text-amber-400">تحتاج إلى درجة 90٪ فأكثر للحصول على شهادة الاختبار الذكي. يمكنك المحاولة مجدداً في أي وقت!</p>
+                            )}
+
+                            <div className="flex justify-center gap-3">
+                                <button
+                                    onClick={() => {
+                                        setIsSubmitted(false);
+                                        setSelectedAnswers({});
+                                        setShowExplanations(false);
+                                    }}
+                                    className="px-5 py-2 bg-white dark:bg-gray-900 border border-indigo-200 dark:border-indigo-900 text-indigo-700 dark:text-indigo-400 text-xs font-bold rounded-xl shadow-sm hover:scale-105 transition-all"
+                                >
+                                    إعادة المحاولة من جديد 🔄
+                                </button>
+                                <button
+                                    onClick={() => setShowExplanations(!showExplanations)}
+                                    className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm hover:scale-105 transition-all"
+                                >
+                                    {showExplanations ? 'إخفاء الإجابات والشروحات' : 'مراجعة الأسئلة والشروحات 📖'}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Questions Card */}
+                    {(!isSubmitted || showExplanations) && (
+                        <div className="space-y-4">
+                            {quizQuestions.map((q, idx) => (
+                                <div key={q.id} className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800/80 rounded-2xl p-5 shadow-sm space-y-4">
+                                    <div className="flex items-center justify-between gap-3 border-b border-gray-50 dark:border-gray-800 pb-2">
+                                        <span className={`px-2 py-0.5 text-[9px] font-black rounded-lg uppercase ${
+                                            q.type === 'verbal' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                                        }`}>
+                                            {q.type === 'verbal' ? 'قسم لفظي' : 'قسم كمي'}
+                                        </span>
+                                        <span className="text-[10px] text-gray-400 font-bold">السؤال {idx + 1} من {quizQuestions.length}</span>
+                                    </div>
+
+                                    <h4 className="text-sm font-black text-gray-900 dark:text-white leading-relaxed">{q.text}</h4>
+
+                                    {/* Options */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                                        {q.options.map((opt, oIdx) => {
+                                            const isSelected = selectedAnswers[q.id] === oIdx;
+                                            const isCorrect = q.correctIndex === oIdx;
+
+                                            let style = 'border-gray-100 dark:border-gray-800/40 text-gray-700 dark:text-gray-300 bg-gray-50/10 hover:bg-gray-50/50 dark:hover:bg-gray-800/30';
+                                            if (isSubmitted) {
+                                                if (isCorrect) {
+                                                    style = 'border-emerald-500 bg-emerald-50 text-emerald-800 font-bold dark:bg-emerald-950/20 dark:text-emerald-400';
+                                                } else if (isSelected && !isCorrect) {
+                                                    style = 'border-rose-500 bg-rose-50 text-rose-800 font-bold dark:bg-rose-950/20 dark:text-rose-400';
+                                                }
+                                            } else if (isSelected) {
+                                                style = 'border-indigo-500 bg-indigo-50 text-indigo-700 font-bold dark:bg-indigo-950/20 dark:text-indigo-400';
+                                            }
+
+                                            return (
+                                                <button
+                                                    key={oIdx}
+                                                    onClick={() => handleSelectOption(q.id, oIdx)}
+                                                    className={`p-3.5 rounded-xl border text-xs text-right transition-all flex items-center justify-between cursor-pointer ${style}`}
+                                                >
+                                                    <span>{opt}</span>
+                                                    {isSelected && <i data-lucide="check-circle" class="w-4 h-4 text-indigo-500 shrink-0"></i>}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {/* Smart Solution Block */}
+                                    {isSubmitted && showExplanations && (
+                                        <div className="bg-gray-50 dark:bg-gray-950 p-3.5 rounded-xl border border-gray-100 dark:border-gray-800 text-xs space-y-1">
+                                            <span className="font-bold text-emerald-600 dark:text-emerald-400 block">شرح الإجابة والحل الذكي:</span>
+                                            <p className="text-gray-500 dark:text-gray-400 leading-relaxed font-medium">{q.explanation}</p>
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+
+                            {!isSubmitted && (
+                                <button
+                                    onClick={handleSubmitQuiz}
+                                    className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl transition-all shadow-md cursor-pointer"
+                                >
+                                    تسليم وإنهاء الاختبار ورؤية النتيجة 🎉
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // 3. Mistakes Section Component
+        function MistakesSection({ mistakes, onClearMistake, onClearAllMistakes, accentColor, onNavigateToTab }) {
+            const [filterType, setFilterType] = useState('all');
+            const [search, setSearch] = useState('');
+
+            useLucideTrigger();
+
+            const verbalCount = mistakes.filter(m => m.question.type === 'verbal').length;
+            const quantCount = mistakes.filter(m => m.question.type === 'quantitative').length;
+
+            const filtered = mistakes.filter(m => {
+                const matchesType = filterType === 'all' || m.question.type === filterType;
+                const matchesSearch = !search.trim() || 
+                    m.question.text.toLowerCase().includes(search.toLowerCase()) || 
+                    m.question.explanation.toLowerCase().includes(search.toLowerCase());
+                return matchesType && matchesSearch;
+            });
+
+            return (
+                <div className="space-y-6">
+                    {/* Header Block */}
+                    <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800/80 rounded-2xl p-6 shadow-sm space-y-4">
+                        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                            <div className="flex items-center gap-3">
+                                <div className="p-3 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-2xl shadow-inner border border-rose-100/30">
+                                    <i data-lucide="brain-circuit" class="w-8 h-8"></i>
+                                </div>
+                                <div>
+                                    <h2 className="text-xl font-black text-gray-900 dark:text-white">سجل أخطائي التعليمي الذكي</h2>
+                                    <p className="text-xs text-gray-500 mt-1">
+                                        هنا تجد جميع الأسئلة التي أخطأت بها أثناء الاختبارات. نجمعها لك لتراجع شروحاتها وتتعلم منها لضمان التفوق التام!
+                                    </p>
+                                </div>
+                            </div>
+
+                            {mistakes.length > 0 && (
+                                <button
+                                    onClick={onClearAllMistakes}
+                                    className="px-4 py-2 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-100 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer"
+                                >
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    <span>تصفير ومسح جميع الأخطاء</span>
+                                </button>
+                            )}
+                        </div>
+
+                        {/* Stats Grid */}
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 pt-3 border-t border-gray-100 dark:border-gray-800/50">
+                            <div className="p-4 bg-gray-50 dark:bg-gray-850 border rounded-xl text-center">
+                                <span className="text-xs text-gray-400 block">إجمالي الأخطاء</span>
+                                <span className="text-2xl font-black font-mono text-gray-900 dark:text-white">{mistakes.length}</span>
+                            </div>
+                            <div className="p-4 bg-emerald-50/30 dark:bg-emerald-950/10 border rounded-xl text-center">
+                                <span className="text-xs text-emerald-600 block font-bold">القسم اللفظي</span>
+                                <span className="text-2xl font-black font-mono text-emerald-700 dark:text-emerald-400">{verbalCount}</span>
+                            </div>
+                            <div className="p-4 bg-amber-50/30 dark:bg-amber-950/10 border rounded-xl text-center col-span-2 md:col-span-1">
+                                <span className="text-xs text-amber-600 block font-bold">القسم الكمي</span>
+                                <span className="text-2xl font-black font-mono text-amber-700 dark:text-amber-400">{quantCount}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {mistakes.length === 0 ? (
+                        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800/80 rounded-2xl p-12 text-center space-y-4">
+                            <i data-lucide="award" class="w-12 h-12 text-emerald-500 mx-auto animate-bounce"></i>
+                            <h3 className="text-base font-black text-gray-800 dark:text-white">سجلك خالٍ تماماً من الأخطاء! ✨</h3>
+                            <p className="text-xs text-gray-500 max-w-md mx-auto">يا سلام عليك! لم ترتكب أي أخطاء حتى الآن، تفوق رائع يدعو للفخر والاعتزاز!</p>
+                            <button
+                                onClick={() => onNavigateToTab('quiz')}
+                                className="px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-black mx-auto"
+                            >
+                                ابدأ اختباراً جديداً الآن لقياس مهاراتك ⚡
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="space-y-4">
+                            {/* Filters Bar */}
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                                <div className="flex items-center gap-2 overflow-x-auto">
+                                    <button
+                                        onClick={() => setFilterType('all')}
+                                        className={`px-4 py-2 rounded-xl text-xs font-black transition-all border cursor-pointer ${filterType === 'all' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white border-gray-100 text-gray-500'}`}
+                                    >
+                                        الكل ({mistakes.length})
+                                    </button>
+                                    <button
+                                        onClick={() => setFilterType('verbal')}
+                                        className={`px-4 py-2 rounded-xl text-xs font-black transition-all border cursor-pointer ${filterType === 'verbal' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white border-gray-100 text-gray-500'}`}
+                                    >
+                                        اللفظي ({verbalCount})
+                                    </button>
+                                    <button
+                                        onClick={() => setFilterType('quantitative')}
+                                        className={`px-4 py-2 rounded-xl text-xs font-black transition-all border cursor-pointer ${filterType === 'quantitative' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white border-gray-100 text-gray-500'}`}
+                                    >
+                                        الكمي ({quantCount})
+                                    </button>
+                                </div>
+
+                                <div className="relative max-w-xs w-full">
+                                    <input
+                                        type="text"
+                                        placeholder="ابحث في نص السؤال أو الشرح..."
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        className="w-full px-4 py-2 bg-white dark:bg-gray-900 border text-xs text-gray-900 rounded-xl"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Mistakes list cards */}
+                            <div className="space-y-4">
+                                {filtered.map((m, index) => {
+                                    const q = m.question;
+                                    return (
+                                        <div key={m.id} className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800/80 rounded-2xl p-5 shadow-sm space-y-4 relative overflow-hidden">
+                                            <div className="flex items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-800 pb-3">
+                                                <div className="flex items-center gap-2">
+                                                    <span className={`px-2 py-0.5 text-[10px] font-black rounded-lg ${q.type === 'verbal' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                                                        {q.type === 'verbal' ? 'القسم اللفظي' : 'القسم الكمي'}
+                                                    </span>
+                                                </div>
+                                                <button
+                                                    onClick={() => onClearMistake(m.id)}
+                                                    className="p-1.5 text-gray-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg"
+                                                >
+                                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                                </button>
+                                            </div>
+
+                                            <h4 className="text-sm font-black text-gray-900 dark:text-white leading-relaxed">
+                                                <span className="text-rose-500 font-bold ml-1">[{index + 1}]</span>
+                                                {q.text}
+                                            </h4>
+
+                                            {/* Options Grid */}
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                                                {q.options.map((opt, oIdx) => {
+                                                    const isCorrect = oIdx === q.correctIndex;
+                                                    const isUser = oIdx === m.userAnswerIndex;
+
+                                                    let style = 'border-gray-100 dark:border-gray-800 bg-gray-50/10 text-gray-500';
+                                                    if (isCorrect) {
+                                                        style = 'border-emerald-500 bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 font-bold';
+                                                    } else if (isUser) {
+                                                        style = 'border-rose-500 bg-rose-500/10 text-rose-800 dark:text-rose-400 font-bold';
+                                                    }
+
+                                                    return (
+                                                        <div key={oIdx} className={`p-3 rounded-xl border text-xs flex items-center justify-between ${style}`}>
+                                                            <span>{opt}</span>
+                                                            <div className="flex items-center gap-1.5 shrink-0 text-[10px]">
+                                                                {isUser && <span className="text-rose-500 font-bold">إجابتك ❌</span>}
+                                                                {isCorrect && <span className="text-emerald-500 font-bold">الإجابة الصحيحة ✅</span>}
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+
+                                            <div className="bg-indigo-50/40 dark:bg-indigo-950/20 p-4 rounded-xl border border-indigo-100/30">
+                                                <span className="text-xs font-black text-indigo-700 dark:text-indigo-400 block mb-1">الشرح والحل الذكي:</span>
+                                                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed font-medium">{q.explanation}</p>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // 4. Certificates Section Component
+        function CertificatesSection({ certificates, onNavigateToTab, setCertificates }) {
+            const [selectedCert, setSelectedCert] = useState(null);
+
+            useLucideTrigger();
+
+            const handleDeleteCert = (id) => {
+                if (confirm('هل أنت متأكد من رغبتك في حذف هذه الشهادة من المعرض؟')) {
+                    setCertificates(prev => prev.filter(c => c.id !== id));
+                }
+            };
+
+            const handlePrint = () => {
+                window.print();
+            };
+
+            return (
+                <div className="space-y-6">
+                    {/* Header Block */}
+                    <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800/80 rounded-2xl p-6 shadow-sm flex items-center justify-between">
+                        <div>
+                            <h2 className="text-xl font-black text-gray-900 dark:text-white">معرض شهادات التفوق والتميز الدراسي 🏆</h2>
+                            <p className="text-xs text-gray-500 mt-1">تجد هنا جميع الشهادات المعتمدة المكتسبة والمسجلة باسمك عند إكمال مهام المذاكرة أو التفوق بالاختبار الذكي.</p>
+                        </div>
+                        <div className="px-5 py-3 bg-gray-50 dark:bg-gray-800 border rounded-xl text-center shadow-sm shrink-0">
+                            <span className="text-xs text-gray-400 block">الشهادات المكتسبة</span>
+                            <span className="text-2xl font-black font-mono text-gray-900 dark:text-white">{certificates.length}</span>
+                        </div>
+                    </div>
+
+                    {certificates.length === 0 ? (
+                        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800/80 rounded-2xl p-12 text-center space-y-4">
+                            <i data-lucide="lock" class="w-12 h-12 text-amber-500 mx-auto animate-pulse"></i>
+                            <h3 className="text-base font-black text-gray-800 dark:text-white">لم تكتسب أي شهادة تفوق بعد!</h3>
+                            <p className="text-xs text-gray-500 max-w-lg mx-auto leading-relaxed">
+                                يمكنك الحصول على شهاداتك الرسمية والموقعة باسمك الشخصي فور إنجازك لأي من الطرق التالية:
+                            </p>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 max-w-2xl mx-auto text-right text-xs pt-2">
+                                <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
+                                    <span className="font-bold text-emerald-600 block">1. التميز اللفظي</span>
+                                    <p className="text-gray-400 mt-1">أكمل جميع مهام وواجبات القسم اللفظي المعتمدة بنسبة 100٪.</p>
+                                </div>
+                                <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
+                                    <span className="font-bold text-amber-600 block">2. التميز الكمي</span>
+                                    <p className="text-gray-400 mt-1">أكمل جميع مهام وواجبات القسم الكمي المعتمدة بنسبة 100٪.</p>
+                                </div>
+                                <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
+                                    <span className="font-bold text-indigo-600 block">3. التميز في الاختبار</span>
+                                    <p className="text-gray-400 mt-1">احصل على نسبة 90٪ أو أعلى في اختبار محاكاة قياس الذكي.</p>
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            {certificates.map((cert) => {
+                                const isVerbal = cert.type === 'verbal';
+                                const isQuantitative = cert.type === 'quantitative';
+
+                                let themeClass = 'border-indigo-100 dark:border-indigo-900 shadow-indigo-500/5';
+                                let btnBg = 'bg-indigo-600 hover:bg-indigo-700';
+
+                                if (isVerbal) {
+                                    themeClass = 'border-emerald-100 dark:border-emerald-900 shadow-emerald-500/5';
+                                    btnBg = 'bg-emerald-600 hover:bg-emerald-700';
+                                } else if (isQuantitative) {
+                                    themeClass = 'border-amber-100 dark:border-amber-900 shadow-amber-500/5';
+                                    btnBg = 'bg-amber-600 hover:bg-amber-700';
+                                }
+
+                                return (
+                                    <div key={cert.id} className={`relative border rounded-2xl p-6 bg-white dark:bg-gray-900 flex flex-col justify-between shadow-sm hover:-translate-y-1 transition-all ${themeClass}`}>
+                                        <div className="space-y-4">
+                                            <div className="flex items-center justify-between">
+                                                <div className="p-2.5 bg-gray-50 dark:bg-gray-800 rounded-xl">
+                                                    <i data-lucide="award" class="w-6 h-6 text-yellow-500"></i>
+                                                </div>
+                                                <button
+                                                    onClick={() => handleDeleteCert(cert.id)}
+                                                    className="p-1.5 text-gray-400 hover:text-red-500"
+                                                    title="حذف الشهادة"
+                                                >
+                                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                                </button>
+                                            </div>
+                                            <div>
+                                                <h3 className="text-sm font-black text-gray-900 dark:text-white">{cert.title}</h3>
+                                                <p className="text-xs text-gray-400 mt-1">باسم الطالب: <span className="font-bold text-gray-700 dark:text-gray-300">{cert.studentName}</span></p>
+                                            </div>
+                                        </div>
+
+                                        <div className="mt-6 pt-4 border-t border-gray-100 dark:border-gray-800/80 space-y-3">
+                                            <button
+                                                onClick={() => setSelectedCert(cert)}
+                                                className={`w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition-all cursor-pointer ${btnBg}`}
+                                            >
+                                                استعراض الشهادة 🎓
+                                            </button>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    {/* Interactive Certificate Modal */}
+                    {selectedCert && (
+                        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+                            <div className="bg-white dark:bg-gray-900 border-4 border-amber-500/80 rounded-3xl max-w-2xl w-full p-8 md:p-12 relative shadow-2xl space-y-8 text-center overflow-hidden">
+                                {/* Stamp decoration */}
+                                <div className="absolute top-4 right-4 text-[10px] text-gray-400 font-mono select-none">ID: {selectedCert.id}</div>
+                                <div className="absolute -bottom-10 -right-10 w-44 h-44 bg-amber-500/10 rounded-full blur-2xl" />
+
+                                {/* Certificate Title */}
+                                <div className="space-y-2">
+                                    <div className="p-3 bg-amber-50 dark:bg-amber-950/30 text-amber-500 rounded-full w-16 h-16 mx-auto flex items-center justify-center shadow-inner">
+                                        <i data-lucide="award" class="w-8 h-8"></i>
+                                    </div>
+                                    <h2 className="text-2xl md:text-3xl font-black text-amber-800 dark:text-amber-400">شهادة تفوق وإنجاز</h2>
+                                    <p className="text-xs text-gray-400 uppercase tracking-widest">منصة معيار لقدرات التميز</p>
+                                </div>
+
+                                {/* Main Text content */}
+                                <div className="space-y-4">
+                                    <p className="text-xs md:text-sm text-gray-400">نمنح بكل فخر واعتزاز الطالب المتميز:</p>
+                                    <h3 className="text-xl md:text-3xl font-black text-gray-900 dark:text-white border-b-2 border-amber-200 w-fit mx-auto pb-2 px-8">{selectedCert.studentName}</h3>
+                                    <p className="text-xs md:text-sm text-gray-500 max-w-md mx-auto leading-relaxed">
+                                        هذه الشهادة تقديراً لتميزه وإتمامه بنجاح كافة متطلبات {selectedCert.title} وتفوقه في أداء محاكاة اختبار قياس بمستويات متميزة.
+                                    </p>
+                                </div>
+
+                                {/* Signature Block */}
+                                <div className="grid grid-cols-2 gap-4 pt-6 border-t border-gray-100 dark:border-gray-800/80">
+                                    <div>
+                                        <span className="text-[10px] text-gray-400 block">تاريخ الإصدار المعتمد</span>
+                                        <span className="text-xs font-bold text-gray-700 dark:text-gray-300">{selectedCert.dateEarned}</span>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <span className="text-[10px] text-gray-400 block">توقيع إدارة المنصة</span>
+                                        <span className="text-xs font-mono font-bold text-amber-600">Qudrat Admin ✔️</span>
+                                    </div>
+                                </div>
+
+                                {/* Modal Controls */}
+                                <div className="no-print flex justify-center gap-3">
+                                    <button
+                                        onClick={handlePrint}
+                                        className="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl"
+                                    >
+                                        طباعة الشهادة الآن 🖨️
+                                    </button>
+                                    <button
+                                        onClick={() => setSelectedCert(null)}
+                                        className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-750 text-gray-800 dark:text-white text-xs font-bold rounded-xl"
+                                    >
+                                        إغلاق الاستعراض
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // 5. Settings Section Component
+        function SettingsSection({ studentName, updateStudentName, accentColor, setAccentColor, onResetAll }) {
+            const [name, setName] = useState(studentName || '');
+
+            useLucideTrigger();
+
+            const handleSave = (e) => {
+                e.preventDefault();
+                updateStudentName(name);
+                alert('💾 تم حفظ وتعديل اسم الطالب بنجاح!');
+            };
+
+            return (
+                <div className="space-y-6">
+                    <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800/80 rounded-2xl p-6 shadow-sm space-y-6">
+                        <div className="flex items-center gap-3">
+                            <div className="p-3 bg-gray-100 dark:bg-gray-800 rounded-2xl">
+                                <i data-lucide="settings" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h2 className="text-lg font-black text-gray-900 dark:text-white">إعدادات المنصة والملف الشخصي</h2>
+                                <p className="text-xs text-gray-400 mt-1">تحكم في خيارات العرض، الألوان الرئيسية، وتخصيص هوية المنصة.</p>
+                            </div>
+                        </div>
+
+                        {/* Name customizer */}
+                        <form onSubmit={handleSave} className="space-y-2 border-t pt-4">
+                            <label className="text-xs font-bold text-gray-500 block">اسم الطالب الكامل الافتراضي (لإصدار الشهادات):</label>
+                            <div className="flex gap-2">
+                                <input
+                                    type="text"
+                                    placeholder="اكتب اسمك الكامل..."
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    className="flex-grow px-4 py-2 bg-gray-50 dark:bg-gray-950 border text-xs text-gray-900 dark:text-white rounded-xl focus:outline-none"
+                                />
+                                <button
+                                    type="submit"
+                                    className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black rounded-xl"
+                                >
+                                    حفظ وتعديل الاسم
+                                </button>
+                            </div>
+                        </form>
+
+                        {/* Theme Accent Color */}
+                        <div className="space-y-3 border-t pt-4">
+                            <label className="text-xs font-bold text-gray-500 block">اختيار اللون الرئيسي للتطبيق:</label>
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                                {[
+                                    { id: 'emerald', label: 'أخضر زمردي', color: 'bg-emerald-500' },
+                                    { id: 'amber', label: 'ذهبي دافئ', color: 'bg-amber-500' },
+                                    { id: 'indigo', label: 'أزرق كوني', color: 'bg-indigo-500' },
+                                    { id: 'rose', label: 'وردي جريء', color: 'bg-rose-500' },
+                                    { id: 'violet', label: 'بنفسجي متميز', color: 'bg-violet-500' }
+                                ].map((clr) => (
+                                    <button
+                                        key={clr.id}
+                                        onClick={() => setAccentColor(clr.id)}
+                                        className={`flex items-center gap-2 px-3 py-1.5 border rounded-xl text-xs font-bold cursor-pointer ${accentColor === clr.id ? 'border-indigo-600 bg-indigo-50/20' : 'border-gray-200'}`}
+                                    >
+                                        <span className={`w-3.5 h-3.5 rounded-full ${clr.color}`} />
+                                        <span>{clr.label}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Reset All */}
+                        <div className="space-y-2 border-t pt-6 text-right">
+                            <h4 className="text-xs font-bold text-red-500">منطقة العمليات الخطرة:</h4>
+                            <p className="text-[11px] text-gray-400">تصفير ومسح جميع المهام، الاختبارات، الشهادات المكتسبة، والأخطاء، وإعادة التطبيق للحالة الافتراضية الأولى.</p>
+                            <button
+                                onClick={onResetAll}
+                                className="px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl text-xs font-black transition-all cursor-pointer"
+                            >
+                                تصفير المنصة بالكامل ⚠️
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Render React Application
+        const container = document.getElementById('root');
+        const root = ReactDOM.createRoot(container);
+        root.render(<App />);
+    </script>
+</body>
+</html>
